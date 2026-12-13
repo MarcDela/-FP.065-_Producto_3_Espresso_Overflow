@@ -1,9 +1,9 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 
 Set-Location $PSScriptRoot
 
 # Configuracion de Spring Boot
-$env:SERVER_PORT = "8082"
+$env:SERVER_PORT = "8083"
 
 # Configuracion de MySQL
 $env:DB_HOST = "127.0.0.1"
@@ -44,15 +44,30 @@ if ($health -ne "healthy") {
 }
 
 # Comprobar que el puerto esta libre
-$ocupado = Get-NetTCPConnection -LocalPort 8082 -State Listen -ErrorAction SilentlyContinue
+$ocupado = Get-NetTCPConnection -LocalPort 8083 -State Listen -ErrorAction SilentlyContinue
 
 if ($ocupado) {
     $ocupado | Select-Object LocalPort, OwningProcess
-    throw "El puerto 8082 esta ocupado"
+    throw "El puerto 8083 esta ocupado"
 }
 
 Write-Host "MySQL disponible" -ForegroundColor Green
-Write-Host "Puerto 8082 libre" -ForegroundColor Green
+Write-Host "Puerto 8083 libre" -ForegroundColor Green
 Write-Host "Arrancando Espresso Library..." -ForegroundColor Cyan
+
+# Generar una clave JWT para el entorno local
+$jwtBytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+
+try {
+    $rng.GetBytes($jwtBytes)
+}
+finally {
+    $rng.Dispose()
+}
+
+$env:JWT_SECRET = [Convert]::ToBase64String($jwtBytes)
+
+Write-Host "Configuracion JWT preparada" -ForegroundColor Green
 
 .\mvnw.cmd spring-boot:run
